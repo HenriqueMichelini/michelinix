@@ -4,6 +4,7 @@
 | --- | --- |
 | Phase | Roadmap phase |
 | Status | `planned` |
+| Execution | `Cloud`, `Local`, or `Split` under the [triage rule](../docs/architecture.md#cloud-and-local-triage) |
 | Dependencies | Task links and external prerequisites, or none |
 
 ## Objective
@@ -24,7 +25,7 @@ Link applicable requirements, limits and approved decisions. Record material ris
 
 ## Validation
 
-List the checks, methods or commands that demonstrate each criterion.
+List the environment and the checks, methods or commands that demonstrate each criterion.
 
 ## Expected evidence
 
@@ -32,4 +33,4 @@ Name the reports, run manifests, artifacts or review notes and where they will l
 
 ## Closure
 
-Record the change reference, check outcomes, evidence links, limitations and any follow-up or blocking prerequisite. While work is active, record the stopping point here when needed.
+Record the exact tested revision and configuration, completed checks, evidence labels and locations, and limitations. For a handoff or blocked task, record the next command or observation, the environment where it should run, and any prerequisite.

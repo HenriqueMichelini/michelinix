@@ -29,9 +29,23 @@ An approved requirement has explicit user backing. A proposal is an option await
 
 Before handing off incomplete work, record the next runnable step and the last verified state in the task. Keep the backlog focused on the contracts and their dependencies.
 
+## Cloud and local triage
+
+Choose `Cloud`, `Local`, or `Split` when planning the task. Assign each acceptance check to the environment that can access its inputs and produce the required evidence.
+
+| Execution | Assign work here when |
+| --- | --- |
+| `Cloud` | A shared revision and approved inputs are sufficient. Prefer Cloud for implementation, review, documentation, CI, and synthetic or loopback verification. Local execution can provide the same evidence when Cloud is unavailable. |
+| `Local` | Work depends on unpublished changes, local-only files, or physical access. Use the local lab for device inventory, wiring and route checks, and real hardware measurements. The desktop may coordinate. The participating nodes run the measured workloads. |
+| `Split` | Cloud can build and verify the portable work, and the local lab is needed for acceptance. Hand off the tested revision and configuration to the local agent. Either environment can analyze redacted results once they are available. |
+
+Use GitHub from the environment with the required verified access for the authorized operation. The owner supplies secrets through the relevant service settings and authorizes physical operations or new access as needed. Record a missing permission as a blocker for the specific operation and continue independent work in scope.
+
+Keep handoffs in the owning task. Record the exact revision and configuration, completed checks with evidence labels and locations, and the next command or observation with its target environment and any prerequisite. Close a split task after collecting the evidence required by all of its acceptance criteria.
+
 ## Verification gates
 
-- **Local and CI.** Run `sh scripts/verify.sh`. Validate configuration, result format, failure handling, and the actual loopback path where sockets are available. CI requires the loopback test. A socket restriction on a local machine is recorded as a skip and live verification must come from an environment that permits it. Functional tests check echo integrity, samples, and result semantics. Timings carry no pass threshold.
+- **Functional checks.** Run `sh scripts/verify.sh`. Validate configuration, result format, failure handling, and the actual loopback path where sockets are available. CI requires the loopback test. A socket restriction on a local machine is recorded as a skip and live verification must come from an environment that permits it. Functional tests check echo integrity, samples, and result semantics. Timings carry no pass threshold.
 - **Experiment.** Follow the linked specification, validate equivalence before interpreting timings, and retain raw samples. Record the evidence classification for each run. Synthetic fixtures, simulations, loopback, and physical wired runs answer different questions. Compare the same workload under comparable conditions, and report valid negative observations.
 - **Lab.** Use physical inventory and verified wired routes, then run with actual access and authorization. Record missing directions and metrics with a reason. Prove requester and responder placement on the intended nodes and measure RTT on the requester with a monotonic clock. Keep the desktop out of measured work and transfer paths.
 - **Review.** Confirm acceptance criteria, inspect the complete change including new files, and record how a claim is reproduced. After representative wired baselines exist, define any performance regression thresholds from their measured variability.
