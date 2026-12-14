@@ -176,9 +176,10 @@ MB = 10^6 bytes; MiB = 2^20 bytes. Mbps means megabits per second. The limits ab
 
 - Inter-node parallelism (independent partitions) and intra-node parallelism (local threads), with concurrency limits per node and per task type.
 - Start with deterministic, decomposable workloads without frequent cross-node dependencies; execute locally to the data and aggregate small results.
-- Candidate strategies: single-node, equal/static partitioning, round robin, weighted partitioning, dynamic pull scheduling, work stealing, locality-aware, latency-aware, thermal/energy-aware, DAG scheduling.
+- Candidate strategies: single-node, equal/static partitioning, round robin, weighted partitioning, dynamic pull scheduling, work stealing, speculative execution for stragglers, locality-aware, latency-aware, thermal/energy-aware, DAG scheduling.
+- Make initial scheduling policies explicitly selectable and reproducible (for example, local, equal, weighted and data-local). Record the policy, assignments and measured phase costs. Consider transparent automatic selection only after workload and node baselines exist; consider machine learning only if evidence shows fixed rules are insufficient.
 - Avoid frequent global barriers; the slowest device can become a straggler and set the total time. Allow a node to take zero work when that minimizes total time, even if it offers resources to the pool.
-- Task protocol with identifier, parameters, data reference, limits, status and results; record attempts and a retry/idempotency policy. Do not assume exactly-once execution in the presence of failures.
+- Task protocol with identifier, parameters, data reference, limits, status and results; record attempts and a retry/idempotency policy. For speculative retries, use a measured trigger, verify outputs, commit at most one result per task identifier, and record duplicate work. Do not assume exactly-once execution in the presence of failures.
 
 ### 6.2 Memory
 
