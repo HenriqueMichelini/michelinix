@@ -1,22 +1,31 @@
 # Codex Cloud
 
-The planned shared setup is a private saved environment named `michelinix`, using the Codex GitHub connection and `main` as its default branch. Select the published branch required by the task. [Codex Cloud environments](https://learn.chatgpt.com/docs/environments/cloud-environments)
+Use the verified Default Cloud fallback below while the private saved `michelinix` environment is unavailable. [Codex Cloud environments](https://learn.chatgpt.com/docs/environments/cloud-environments)
 
 ## Environment setup
 
 Allow `github.com` for checkout, `api.github.com` for GitHub CLI access, and `release-assets.githubusercontent.com` for the installer. Enable any required package-mirror domains for setup only. Add `~/.local/bin` to later task shells if it is absent. [Cloud network configuration](https://learn.chatgpt.com/docs/environments/cloud-environments#connect-to-services)
 
-Set the saved environment's install command to run from the repository root.
+When the environment already has a repository checkout, run its install command from the repository root.
 
 ```sh
 sh scripts/cloud-install.sh
 ```
 
-## Standard Git checkout if managed provisioning fails
+## Saved environment publication
 
-Codex's managed checkout returned `github_resolved_commit_invalid` for the SHA-256 repository. Standard HTTPS Git cloned the pinned branch below in a working Default Cloud task. All five harness tests passed there, including both loopback strategies. [Cloud smoke test](https://chatgpt.com/local/6b1f31aa-8518-83e8-846c-5374781f502b)
+Managed checkout returned `github_resolved_commit_invalid` for the SHA-256 repository. Revision 5 of the private draft used zero managed repositories, a pinned standard HTTPS Git bootstrap, and restricted networking. [Cloud onboarding record](https://chatgpt.com/local/6b1f31f9-0814-83ea-a731-ca79e2c12006)
 
-From a fresh Cloud workspace, use the verified branch and initial commit. Revision 5 of the reusable draft saved a bootstrap for this commit with zero managed repositories and restricted networking. Publishing the environment and verifying a fresh task remain pending. [Cloud onboarding record](https://chatgpt.com/local/6b1f31f9-0814-83ea-a731-ca79e2c12006)
+On 2026-12-14, both attempts to publish revision 5 failed after the settings were saved.
+
+- **Initial publish.** After applying the draft and selecting **Save for future chats**, Codex still showed **Publishing…** at about 10 minutes and later returned **Couldn’t publish environment**.
+- **Retry.** The same settings were retried once. Codex still showed **Publishing…** at 29:22 and subsequently returned **Couldn’t publish environment** again.
+
+The Codex bug report was submitted under feedback ID `e60841e5-9ea4-479f-b445-59b711c6a225`. A fresh task from the saved environment remains unverified. [Cloud setup chat](https://chatgpt.com/local/6b1f31f9-0814-83ea-a731-ca79e2c12006)
+
+## Verified Default Cloud fallback
+
+In a fresh **Default Cloud** workspace, use the pinned branch and commit below. Standard HTTPS Git checked out that exact revision in the smoke test. The test ran with checksum-verified RTK 0.38.0 and ripgrep 15.2.0. All five verifier tests passed, including both live IPv4 loopback strategies, with zero skips. The smoke test explicitly added `~/.local/bin` to `PATH`. [Default Cloud smoke test](https://chatgpt.com/local/6b1f31aa-8518-83e8-846c-5374781f502b)
 
 ```sh
 set -eu
