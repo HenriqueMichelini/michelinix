@@ -1,5 +1,6 @@
 """Check repository contracts that can be evaluated from a checkout."""
 
+import argparse
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -39,8 +40,8 @@ RELEASE_TAG = re.compile(r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9
 GIT_OBJECT_ID = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
 
 
-def git(root, *args):
-    return subprocess.check_output(["git", *args], cwd=root)
+def git(root, *args, stderr=None):
+    return subprocess.check_output(["git", *args], cwd=root, stderr=stderr)
 
 
 def file_paths(root, *options):
@@ -318,22 +319,63 @@ def github_event_errors(root, event_name, event):
 
     # Check introduced non-merge commits. A force-push still has a previous tip,
     # even if that commit is no longer reachable from the current refs.
+    yield from commit_subject_errors(root, history_range)
+
+
+def commit_subject_errors(root, history_range, *, report_empty=False):
     try:
         history = git(root, "log", "--no-merges", "--format=%H%x00%s", "-z", history_range, "--")
     except subprocess.CalledProcessError:
         yield f"cannot validate commit subjects: Git history is unavailable for {history_range}"
         return
+    if not history and report_empty:
+        print("No non-merge commits to check in the selected range.")
     records = iter(history.decode("utf-8", errors="replace").split("\0"))
     for revision, subject in zip(records, records):
         if not COMMIT_SUBJECT.fullmatch(subject):
             yield f"commit {revision[:12]}: subject must use type(scope): description"
 
 
+def local_commit_errors(root, history_range):
+    revisions = (history_range if history_range is not None else "@{upstream}..HEAD").split("..")
+    if len(revisions) != 2 or not all(revisions) or (history_range and "..." in history_range):
+        yield "--commit-range requires two revisions separated by '..' (BASE..TIP)"
+        return
+
+    try:
+        before, after = (
+            git(root, "rev-parse", "--verify", "--end-of-options", f"{revision}^{{commit}}",
+                stderr=subprocess.DEVNULL).decode().strip()
+            for revision in revisions
+        )
+    except subprocess.CalledProcessError:
+        if history_range is None:
+            print("No outgoing range is available. Use --commit-range BASE..TIP to check commit subjects.")
+        else:
+            yield f"cannot validate commit subjects: Git history is unavailable for {history_range}"
+        return
+
+    if git(root, "rev-parse", "--is-shallow-repository").strip() == b"true":
+        yield "cannot validate commit subjects in a shallow checkout; fetch full history"
+        return
+
+    yield from commit_subject_errors(root, f"{before}..{after}", report_empty=True)
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--commit-range", metavar="BASE..TIP",
+        help="check this Git range locally instead of @{upstream}..HEAD",
+    )
+    args = parser.parse_args()
+
     errors = list(repository_errors(ROOT))
     if os.environ.get("GITHUB_ACTIONS") == "true":
         event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
         errors.extend(github_event_errors(ROOT, os.environ["GITHUB_EVENT_NAME"], event))
+    else:
+        errors.extend(local_commit_errors(ROOT, args.commit_range))
     for error in errors:
         diagnostic = error.encode("utf-8", errors="surrogateescape")
         for signature in (*CREDENTIAL_SIGNATURES, HARDWARE_ADDRESS):

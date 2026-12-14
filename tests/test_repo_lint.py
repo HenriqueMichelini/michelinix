@@ -1,3 +1,5 @@
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 from subprocess import CalledProcessError
 from tempfile import TemporaryDirectory
@@ -10,6 +12,7 @@ from scripts.repo_lint import (
     git,
     github_event_errors,
     link_errors,
+    local_commit_errors,
     markdown_lines,
     repository_errors,
     source_errors,
@@ -51,6 +54,11 @@ class RepositoryLintTests(unittest.TestCase):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(contents, encoding="utf-8")
         return Path(path)
+
+    def commit(self, subject):
+        git(self.root, "-c", "user.name=Repository lint test", "-c", "user.email=lint@example.invalid",
+            "-c", "commit.gpgSign=false", "commit", "-q", "--allow-empty", "-m", subject)
+        return git(self.root, "rev-parse", "HEAD").decode().strip()
 
     def test_links_resolve_encoded_names_and_duplicate_headings_outside_code_fences(self):
         source = self.write("README.md", """
@@ -165,6 +173,66 @@ class RepositoryLintTests(unittest.TestCase):
             "scripts/run.sh:1: possible checked-in credential",
             "scripts/run.sh:2: use a workspace scratch path",
         ])
+
+    def test_local_default_checks_only_commits_beyond_the_upstream(self):
+        git(self.root, "init", "-q", "-b", "main")
+        self.commit("docs: already published")
+        git(self.root, "checkout", "-qb", "feature")
+        git(self.root, "branch", "--set-upstream-to=main")
+        invalid = self.commit("docs: outgoing")
+        self.commit("docs(workflow): describe verification")
+
+        self.assertEqual(list(local_commit_errors(self.root, None)), [
+            f"commit {invalid[:12]}: subject must use type(scope): description",
+        ])
+
+    def test_local_empty_upstream_range_reports_that_no_commits_were_checked(self):
+        git(self.root, "init", "-q", "-b", "main")
+        self.commit("docs: already published")
+        git(self.root, "checkout", "-qb", "feature")
+        git(self.root, "branch", "--set-upstream-to=main")
+
+        with redirect_stdout(StringIO()) as output:
+            self.assertEqual(list(local_commit_errors(self.root, None)), [])
+        self.assertIn("No non-merge commits to check", output.getvalue())
+
+    def test_local_detached_head_can_check_published_commits_with_an_explicit_range(self):
+        git(self.root, "init", "-q", "-b", "main")
+        base = self.commit("chore(root): initialize repository")
+        invalid = self.commit("docs: already published")
+        git(self.root, "checkout", "-q", "--detach")
+
+        with redirect_stdout(StringIO()) as output:
+            self.assertEqual(list(local_commit_errors(self.root, None)), [])
+        self.assertIn("No outgoing range is available", output.getvalue())
+        self.assertEqual(list(local_commit_errors(self.root, f"{base}..HEAD")), [
+            f"commit {invalid[:12]}: subject must use type(scope): description",
+        ])
+
+    def test_local_explicit_range_rejects_missing_endpoints_and_other_revision_queries(self):
+        for history_range in ("HEAD", "HEAD..", "..HEAD", "main...HEAD"):
+            with self.subTest(history_range=history_range), patch("scripts.repo_lint.git") as git_call:
+                self.assertEqual(list(local_commit_errors(self.root, history_range)), [
+                    "--commit-range requires two revisions separated by '..' (BASE..TIP)",
+                ])
+                git_call.assert_not_called()
+
+    def test_local_explicit_range_fails_if_history_is_unavailable(self):
+        git(self.root, "init", "-q", "-b", "main")
+        self.commit("chore(root): initialize repository")
+        for history_range in ("missing..HEAD", "--grep=main..HEAD"):
+            with self.subTest(history_range=history_range):
+                self.assertEqual(list(local_commit_errors(self.root, history_range)), [
+                    f"cannot validate commit subjects: Git history is unavailable for {history_range}",
+                ])
+
+    def test_local_explicit_range_fails_for_shallow_history(self):
+        before, after = b"1" * 64 + b"\n", b"2" * 64 + b"\n"
+        with patch("scripts.repo_lint.git", side_effect=[before, after, b"true\n"]) as git_call:
+            self.assertEqual(list(local_commit_errors(self.root, "main..HEAD")), [
+                "cannot validate commit subjects in a shallow checkout; fetch full history",
+            ])
+        self.assertEqual(git_call.call_args, call(self.root, "rev-parse", "--is-shallow-repository"))
 
     def test_pull_request_checks_only_the_supplied_range(self):
         base = "1" * 64
