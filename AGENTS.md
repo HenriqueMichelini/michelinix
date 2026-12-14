@@ -11,4 +11,5 @@ Start with [the backlog](tasks/README.md), then read the task contract and its l
 - Never use `/tmp`. Keep scratch files in the workspace because system cleanup can interrupt active runs.
 - Follow the [versioning standard](docs/versioning.md) for commit messages and release tags.
 - Follow the [GitHub workflow](docs/github-workflow.md) for issues, milestones, project status, and review.
+- For Codex Cloud setup and readiness checks, see [Codex Cloud](docs/codex-cloud.md).
 - Use the GitHub CLI (`gh`) for GitHub repository operations.

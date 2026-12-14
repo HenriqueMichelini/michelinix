@@ -24,6 +24,7 @@ The experiment uses IPv4 loopback and compares persistent TCP against a new conn
 | [docs/architecture.md](docs/architecture.md) | Engineering harness, operating cycle, and quality gates |
 | [docs/versioning.md](docs/versioning.md) | Commit messages and repository release tags |
 | [docs/milestones.md](docs/milestones.md) and [docs/github-workflow.md](docs/github-workflow.md) | Milestone exit criteria and GitHub task tracking |
+| [docs/codex-cloud.md](docs/codex-cloud.md) | Codex Cloud setup, GitHub access, and readiness checks |
 | [docs/decisions/](docs/decisions/) | Engineering architecture decisions |
 | [docs/hardware/](docs/hardware/) | Field inventory and wired-path readiness |
 | [tasks/](tasks/) | Task contracts and prioritized backlog |
