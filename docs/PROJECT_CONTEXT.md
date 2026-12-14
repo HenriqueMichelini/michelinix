@@ -7,6 +7,8 @@
 
 This document consolidates what has been discussed so far without turning assistant suggestions into approved requirements. Catalog specifications, prices and estimates are historical references and were not re-verified for this consolidation. The physical machine and real tests take precedence over the catalog.
 
+The original snapshot includes the individual price references and worked allocation examples. [Original context snapshot](https://github.com/HenriqueMichelini/michelinix/blob/9f516716708605247324cc4d4d5cf7dd3206496b0bc8ba3b449b2bbda9742d32/docs/PROJECT_CONTEXT.md)
+
 ## 1. Vision and goal
 
 Build a low-cost home lab for distributed computing using two old laptops and an Android smartphone. All three devices should contribute compute, RAM and storage, forming a logical pool of heterogeneous resources.
@@ -153,21 +155,7 @@ flowchart TB
 
 ### 5.2 Candidate purchases and historical price references (BRL)
 
-Prices discussed on 2026-12-11, cash price, excluding shipping; **these are neither current quotes nor completed purchases**. The budget depends on what is already on hand and on compatibility confirmation.
-
-| Item | Candidate | Reference price | Condition |
-|---|---|---:|---|
-| 5-port Gigabit switch | Mercusys MS105G | R$ 74.99 | Buy if ports are short or if a dedicated network is justified. |
-| Alternative switch | TP-Link LS1005G | R$ 95.90 | An alternative, not an addition. |
-| USB-A GbE adapter | TP-Link UE300 | R$ 94.99 | Toshiba: compare RTT, CPU and throughput against the built-in NIC. |
-| USB-C hub, 100 Mbps Ethernet + PD | Ponto do Nerd 8-in-1 | R$ 65.01 | Simultaneous Ethernet + charging on the M31 unconfirmed. |
-| USB-C hub, GbE + PD | Ugreen Revodok 6-in-1 | R$ 182.99 | Same caveat; do not buy based on advertised PD wattage alone. |
-| Cat6 Ethernet cable, 1 m | Seccon (advertised as copper) | R$ 8.99 | Cat5e in good condition also works for Gigabit; reuse. |
-| USB-A → USB-C data cable | Intelbras EUAC 12PB | R$ 24.90 | Reuse an existing data cable. |
-
-Earlier illustrative scenarios: N0 at R$ 0 if cables are on hand, or R$ 42.88 for two Cat6 and one USB cable; N1 at R$ 175.96 with switch, four Cat6 and the 100 Mbps hub; N2 at R$ 388.93 with switch, four Cat6, UE300 and the Ugreen hub. The four-cable count assumes reusing the desktop's cable; count every link in the actual installation, including the router uplink if needed. Chargers, shipping and other accessories are not included.
-
-**Recommended purchase order (proposal):** test existing cables and LAN ports; then direct USB; borrow/test a hub on the M31; only then decide on the switch, hub and Toshiba upgrade. The Vivo router model, number of ports, cables, physical distance and available chargers are still unknown. For continuous operation, check whether the M31 charges under load and whether its temperature stays safe.
+On 2026-12-11 the illustrative hardware estimates were R$ 0–42.88 for N0, R$ 175.96 for N1 and R$ 388.93 for N2, excluding shipping and any new chargers. Test the existing ports and cables first, then direct USB. Test Ethernet and simultaneous charging with a borrowed hub before choosing equipment. Compare the Toshiba adapter with the built-in NIC on RTT, CPU use and throughput.
 
 ### 5.3 Physical limits and how to read them
 
@@ -208,25 +196,9 @@ Do not treat free RAM as committable RAM without a safety margin. Reserve memory
 
 ### 6.3 Weighted allocation — the user's proposal
 
-Example: 1,000 MB split into 600/250/150 MB according to relative capacity. Another strategy: fill the best memory first, then the others. Compare both against equal splitting and a dynamic strategy. No machine has been designated as the fastest; that depends on workload, locality, CPU, RAM and network.
+Compare filling the fastest available memory first and example weights such as 60/25/15 against equal splitting and dynamic allocation. Identify effective throughput for each workload. The initial proportional baseline assigns `x_i = D * P_i / sum(P_j)` for total volume `D` and node throughput `P_i` with independent work already in place. Apply each node's usable capacity and account for overflow through an explicit spill, wait, or reject policy.
 
-Weight baseline, for data already in place, independent operations and sufficient capacity:
-
-`w_i = P_i / sum(P_j)`; `x_i = D * w_i`
-
-where `P_i` is the workload's effective throughput on node i (not the RAM's nominal frequency), `D` is the total volume and `x_i` is the volume assigned to node i. Example with hypothetical throughputs of 600/250/150 MB/s: ideal completion in 1 s with a 60/25/15 split, versus 2.22 s with an equal split and 1.67 s concentrated on the fastest node. These are not cluster measurements.
-
-If the first node's memory can only hold 400 MB, redistribute the remaining 600 MB in a 25:15 ratio, giving 400/375/225 MB; respect quotas, block size and remaining capacity. If total capacity is insufficient, apply an explicit policy — spill to disk, wait or reject — and never silently trigger swap/OOM.
-
-Initial scheduling/placement model for partitions executed in parallel:
-
-`minimize max_i [Q_i + C_i(x_i) + x_i/P_i]`, over participating nodes only.
-
-Constraints: `sum(x_i) = D`, `0 <= x_i <= M_i` (usable capacity), respect dependencies, data placement and concurrency. `Q_i` is queueing time; `C_i` is communication/migration cost. This simple model does not capture shared-link contention or I/O–CPU overlap, which must be added as evidence comes in.
-
-If 150 MB has to reach the Toshiba over 100 Mbps, the ideal transfer takes 12 s. Redistributing to save ~0.67 s on a single computation would be counterproductive. With reuse, the simplified break-even condition is `N > T_distribution / (T_local - T_distributed)`, when the denominator is positive. In the example, with an exact cost of 12 s and an exact gain of 2/3 s per operation, the 19th operation would be the first to beat concentration. Do not migrate partitions on every weight fluctuation; apply hysteresis, migration limits and reuse prediction.
-
-Candidate logical components: `MemoryAllocator`, `ComputeScheduler`, `StorageManager`, a partition/locality catalog and a metrics service. Swappable implementations: `GreedyAllocator`, `EqualAllocator`, `WeightedAllocator`, `CapacityAwareAllocator`, `LatencyAwareAllocator`, `LocalityAwareAllocator`, `AdaptiveAllocator`, `TieredAllocator`, `HybridAllocator`. Do not implement all of them in the first delivery.
+For parallel partitions, minimize `max_i [Q_i + C_i(x_i) + x_i/P_i]` over participating nodes within capacity, placement, dependency and concurrency constraints. `Q_i` is queueing time and `C_i` is communication cost. Evaluate contention and I/O overlap from measurements. Moving a partition earns back its transfer cost when the savings across expected reuses exceed that cost.
 
 ### 6.4 Storage
 
@@ -240,7 +212,7 @@ Investigate concatenation, striping, replication, erasure coding, tiering and ca
 
 Simple model: `T_total = T_queue + T_serialization + T_network + T_deserialization + T_execution + T_return`. For sequential transfers without overlap, `T_network ≈ bytes / effective_bandwidth + N_roundtrips * RTT`, taking care not to double-count transmission time already included in RTT. The model must be calibrated against real results.
 
-Illustrative example: summing 100,000 remote `long` values (800 KB), hypothetical 1 ms RTT, 100 Mbps link. One RPC per element: 100 s of waiting alone; batches of 1,000: 100 ms of waiting plus at least 64 ms of transfer; a single transfer: 1 RTT plus 64 ms; running the sum on the node that holds the data: 1 RTT and an 8-byte useful response, plus compute and overhead. Locality and aggregation can be worth more than a better cable.
+Use a local reduction as a comparison for fetching input across the link. It tests whether returning a small result saves more time than faster transfer or batching.
 
 Candidate techniques: persistent connections, TCP_NODELAY, sized buffers, asynchronous/non-blocking I/O, pooling, direct buffers and zero-copy where proven, a binary format with a defined byte order, batching, pipelining, prefetching, caching, request coalescing, task fusion, local reduction, backpressure control and rate limiting. CPU affinity, busy polling and kernel tuning only as controlled experiments. TCP, UDP, HTTP, gRPC/Protobuf, Java NIO and a custom binary protocol are options to compare, not final choices.
 
@@ -313,35 +285,11 @@ Every run must carry `run_id`, `experiment_id`, configuration version/schema, co
 
 E2 and E3 may overlap. Do not postpone network characterization until after the scheduler is built. No phase requires showing a positive gain at any cost: negative results, when correct and reproducible, are valid. The E4–E7 goals are neither implemented nor validated. Quantitative criteria should be defined after E2.
 
-## 11. Engineering harness for agents — initial proposal
+## 11. Engineering harness decision
 
-Separate the **engineering harness** (work environment, guardrails, planning, tests, evidence and agent collaboration) from the **benchmark harness** (software that measures the nodes and runs experiments). The latter is a product of the former.
+The [engineering foundation decision](decisions/0001-local-harness.md) records why project records and verification stay in the repository. Repository access does not authorize device operations. Production deployment, purchasing and invasive configuration automation were outside this phase.
 
-Candidate repository structure, to be adapted after inspecting what already exists:
-
-```text
-/
-  AGENTS.md                   # short, mandatory agent instructions
-  README.md                   # goal, status, commands and onboarding
-  docs/
-    PROJECT_CONTEXT.md        # this document, initial context
-    architecture.md           # control/data plane and boundaries
-    decisions/                # ADRs with status, alternatives and evidence
-    experiments/              # experiment specifications and reports
-    hardware/                 # inventories and topologies
-  tasks/                      # backlog/work contracts (or issues; do not duplicate the source)
-  benchmark-harness/          # runner, contracts and metrics collection
-  scripts/                    # verification, setup and portable baseline
-  config/                     # examples/manifests without secrets
-  tests/                      # contract and integration tests, per the chosen structure
-  results/                    # local artifacts ignored by Git; small examples allowed
-```
-
-Task contracts: ID, objective, phase, scope/non-scope, dependencies, acceptance criteria, tests, constraints, expected evidence and status. ADRs must record context, alternatives, decision, rationale, consequences and links to benchmarks where they exist. Choose a single source of truth for each kind of information; do not duplicate status across multiple files.
-
-Agent work loop: read context and decisions -> check the repo's actual state -> pick a bounded task -> state the hypothesis and criteria -> implement the smallest verifiable increment -> run checks -> record real results and limitations -> review the diff -> update documentation/status. Changing a D requirement, purchases, destructive changes, external exposure, root/bootloader work or physical access require explicit user involvement. Do not assume that repository access equals authorization to operate the devices.
-
-Validation in two environments: (a) local/CI — deterministic, with no dependency on real hardware (mocks or loopback clearly labeled); (b) lab tests — opt-in, with node configuration and authorization. Keep simulation, loopback, LAN and hardware results separate. Do not use third-party CI to run performance benchmarks as if they came from the home cluster. Use versioning, review, tests and linting proportionate to the phase. Do not build autonomous production deployment, purchasing or invasive configuration automation at this stage.
+Record the alternatives, rationale, consequences, and relevant evidence for new decisions. The original workflow and handoff guidance remains available for historical reference. [Original engineering harness guide](https://github.com/HenriqueMichelini/michelinix/blob/9f516716708605247324cc4d4d5cf7dd3206496b0bc8ba3b449b2bbda9742d32/docs/architecture.md)
 
 ## 12. Open questions / data still needed
 
