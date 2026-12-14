@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "experiment_id": "EXP-001",
+  "evidence_kind": "loopback",
+  "seed": 42,
+  "payload_bytes": 64,
+  "warmup_samples": 10,
+  "samples": 100,
+  "timeout_ms": 1000
+}
