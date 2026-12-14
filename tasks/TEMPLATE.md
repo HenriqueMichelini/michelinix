@@ -4,7 +4,7 @@
 | --- | --- |
 | Phase | Roadmap phase |
 | Status | `planned` |
-| Execution | `Cloud`, `Local`, or `Split` under the [triage rule](../docs/architecture.md#cloud-and-local-triage) |
+| Execution | `Cloud` for work with shared inputs, `Local` for private inputs or device access, `Split` when portable checks and device acceptance need different environments |
 | Dependencies | Task links and external prerequisites, or none |
 
 ## Objective

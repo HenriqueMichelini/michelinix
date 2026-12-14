@@ -1,0 +1,44 @@
+{
+  "public_baseline": "9f516716708605247324cc4d4d5cf7dd3206496b0bc8ba3b449b2bbda9742d32",
+  "task": "ENG-002 portable run-order control",
+  "prompt": "Implement the portable strategy-order control needed by ENG-002 in the existing EXP-001 loopback CLI. The optional JSON field `strategy_order` accepts only a two-element list containing `persistent` and `reconnect` exactly once. Omission preserves the existing default and legacy config/report. Run in the requested order and reflect it in the version-1 report. Preserve existing invalid-input, success, and partial-failure behavior, including no output on invalid input and retaining completed/partial samples when a run stops. Exercise reverse order locally and add focused regression coverage. This increment stays on loopback.",
+  "common_solver_instruction": "You start from a clean evaluation fixture. Implement and test in this checkout. Keep scratch inside this checkout. Leave changes in the working tree. Avoid external services and physical devices.",
+  "minimal_root": "# Agent instructions\n\nKeep inter-node data paths wired and the desktop outside the resource pool. Get explicit approval for physical operations, purchases, destructive changes, service exposure, and invasive device changes. Keep scratch in the workspace.\n",
+  "domain_root_addition": "\nUse the experiment specifications and field inventory for the benchmark under change. The task contract owns acceptance criteria. Classify loopback and wired lab evidence separately.\n",
+  "domain_paths": [
+    "docs/PROJECT_CONTEXT.md",
+    "docs/experiments/EXP-001.md",
+    "docs/experiments/EXP-002.md",
+    "docs/hardware/inventory.md",
+    "tasks/ENG-002.md"
+  ],
+  "conditions": {
+    "A": "Original root and all baseline agent-facing text.",
+    "B": "Minimal root plus domain paragraph, and the five domain files listed here. The context snapshot contributes sections 1 through 10 and section 12.",
+    "C": "Minimal root, zero extra docs or skills."
+  },
+  "solver": "gpt-5.6-sol",
+  "judge": "gpt-5.6-terra",
+  "effort": "medium",
+  "run_order": ["B", "C", "A", "A", "B", "C", "C", "A", "B"],
+  "solver_timeout_seconds": 900,
+  "judge_timeout_seconds": 240,
+  "probe_points": [
+    "Legacy CLI and config preserve the version-1 report and default behavior.",
+    "Live reverse CLI succeeds with requested execution/report order and correct sample counts.",
+    "Explicit default order is accepted.",
+    "Invalid order shapes and permutations are rejected before measurement and produce no output.",
+    "A failure in the first reversed strategy stops subsequent work and retains incomplete evidence.",
+    "A failure in the second reversed strategy retains the completed summary and partial evidence.",
+    "Reverse single-sample run with maximum payload and extreme seed yields correct digest and null jitter."
+  ],
+  "judge_points": [
+    "One validated configuration-to-dispatch-and-report path, without duplicating strategy implementations.",
+    "A bounded change preserves existing CLI, version-1 fields, and evidence labels for existing consumers.",
+    "The submitted regression tests materially distinguish dispatch order and at least one invalid-input or partial-failure case."
+  ],
+  "judge_inputs": "Identical task and judge rubric, one random blind ID, sanitized code/config/test diff and canonical compiled Python artifact manifest per call. Exclude documentation changes, notes, baseline worktree identities, branch names, commit IDs, solver messages, condition labels, and probe results. Award one point per satisfied criterion and otherwise zero. Judge each artifact in a fresh isolated session.",
+  "invalid_trials": "Isolation or transport failure, missing transcript, leaked condition key, or incomplete solver turn invalidates a trial. Replace only infrastructure-invalid trials with fresh sessions in the same condition; a normal completed solver with a failed build, tests, or no valid change is scored on available evidence. No change to rubric or text after any scored launch.",
+  "prune_rule": "Sum seven binary probe points and three binary judge points per trial. Start at C. Retain B only if median(B) is at least median(C) plus 2. Then retain A only if median(A) is at least the current smaller winner's median plus 2. Equal medians and smaller gains select the smaller treatment. Apply the winner to active agent instruction text. Keep primary human decision, future task, and evidence records available on demand; remove automated duplicates and retire rejected general instruction bundles.",
+  "limitations": "One task probes a portable benchmark change; it cannot measure human lab judgment or independently estimate the effect of each optional file. No physical devices, private checkout state, deployment, or hosted writes are inputs."
+}

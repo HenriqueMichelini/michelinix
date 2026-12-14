@@ -1,0 +1,17 @@
+{
+  "experiment_id": "EXP-002",
+  "evidence_kind": "real-hardware",
+  "baseline": "persistent",
+  "load": "idle",
+  "payload_bytes": 64,
+  "concurrency": 1,
+  "warmup_samples": 100,
+  "samples": 2000,
+  "strategy_order_by_repetition": [
+    ["persistent", "reconnect"],
+    ["reconnect", "persistent"],
+    ["persistent", "reconnect"],
+    ["reconnect", "persistent"],
+    ["persistent", "reconnect"]
+  ]
+}

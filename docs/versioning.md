@@ -2,17 +2,13 @@
 
 ## Commit messages
 
-Use `<type>(<scope>): <description>`. Choose a type that describes the change, such as `feat`, `fix`, `perf`, `docs`, `refactor`, `test`, `build`, `ci`, or `chore`. Name the affected area in the scope and describe the change in a short phrase led by a verb.
-
-```text
-feat(transport): add connection reuse
-fix(benchmark): retain partial results
-docs(versioning): document release tags
-```
+Use `type(scope): description` with a short, verb-led description of the change. The repository linter checks the subject shape. Review checks whether the type, scope, and wording describe the change.
 
 ## Release tags
 
-Use one version for the repository. Tag a release with `v<release>.<feature>.<fix>` and choose the highest field that applies to the changes since the previous tag. Reset every field to the right of the incremented field to zero.
+Use one repository version in the form `v<release>.<feature>.<fix>`. Match the numeric part to the benchmark runner version.
+
+Choose the highest release field that applies to the changes since the previous tag. Reset every field to its right to zero.
 
 | Field | When to increment | Example from `v0.2.1` |
 | --- | --- | --- |
@@ -20,4 +16,4 @@ Use one version for the repository. Tag a release with `v<release>.<feature>.<fi
 | Feature (second) | Add or remove a capability. | `v0.3.0` |
 | Fix (third) | Correct existing behavior. | `v0.2.2` |
 
-When preparing a release, set the benchmark runner's reported version to the numeric part of the repository tag. Schema versions track benchmark configuration and result format compatibility. A benchmark run records its source commit, worktree state, and configuration so runs between tags can be traced as well.
+Schema versions track configuration and result compatibility. [Repository checks](../scripts/repo_lint.py) own the commit and tag syntax checks.

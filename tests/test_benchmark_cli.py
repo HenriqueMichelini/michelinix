@@ -139,6 +139,35 @@ class BenchmarkCliTests(unittest.TestCase):
         self.assertTrue(error)
         self.assertEqual(self.output.read_text(encoding="utf-8"), "earlier evidence\n")
 
+    def test_keeps_concurrent_evidence_and_removes_unpublished_staging_file(self):
+        def publish_first(strategy, payload, warmup_samples, samples, timeout_ms, observations):
+            if strategy == "persistent":
+                self.output.write_text("concurrent evidence\n", encoding="utf-8")
+            observations.extend([12] * samples)
+
+        with patch("benchmark_harness.run.measure", side_effect=publish_first):
+            status, error = self.run_main(CONFIG)
+
+        self.assertEqual(status, 2, error)
+        self.assertEqual(self.output.read_text(encoding="utf-8"), "concurrent evidence\n")
+        self.assertEqual(list(self.directory.glob(".benchmark-*")), [])
+
+    def test_single_sample_reports_unavailable_jitter(self):
+        config_path = self.directory / "single-sample.json"
+        config_path.write_text(json.dumps({**self.config, "samples": 1}), encoding="utf-8")
+
+        def measure_once(strategy, payload, warmup_samples, samples, timeout_ms, observations):
+            observations.append(42)
+
+        with patch("benchmark_harness.run.measure", side_effect=measure_once):
+            status, error = self.run_main(config_path)
+
+        self.assertEqual(status, 0, error)
+        for evidence in self.read_report()["strategies"].values():
+            self.assertEqual(evidence["rtt_ns"], [42])
+            self.assertEqual(evidence["summary"]["p99"], 42)
+            self.assertIsNone(evidence["summary"]["jitter"])
+
     def test_records_socket_failure_as_failed_loopback_evidence(self):
         with patch(
             "benchmark_harness.tcp_echo.socket.socket",
