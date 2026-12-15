@@ -1,6 +1,6 @@
 # Task backlog
 
-Pick the highest-priority task whose dependencies are satisfied and whose scope is authorized. The individual task files own status and closure evidence until the [GitHub migration](../docs/github-workflow.md#initial-migration) is verified. The [agreed milestones](../docs/milestones.md) group the work by outcomes.
+Check the live board using the [GitHub workflow](../docs/github-workflow.md#task-board) before picking or recommending the highest-priority task whose dependencies are satisfied and whose scope is authorized. The board tracks progress. The individual task files hold the contracts and closure evidence during the [issue migration](../docs/github-workflow.md#initial-migration). The [agreed milestones](../docs/milestones.md) group the work by outcomes.
 
 | Priority | Task |
 | --- | --- |
