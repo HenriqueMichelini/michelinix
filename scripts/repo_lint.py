@@ -50,8 +50,12 @@ def file_paths(root, *options):
 
 
 def markdown_lines(path):
+    return unfenced_markdown_lines(path.read_text(encoding="utf-8").splitlines())
+
+
+def unfenced_markdown_lines(lines):
     fence = None
-    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    for number, line in enumerate(lines, 1):
         marker = FENCE.match(line)
         if fence is None:
             if marker:
