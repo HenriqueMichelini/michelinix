@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from benchmark_harness.__main__ import main
+from benchmark_harness.__main__ import _publish, main
 from benchmark_harness.tcp_echo import EchoError
 
 
@@ -150,6 +150,25 @@ class BenchmarkCliTests(unittest.TestCase):
 
         self.assertEqual(status, 2, error)
         self.assertEqual(self.output.read_text(encoding="utf-8"), "concurrent evidence\n")
+        self.assertEqual(list(self.directory.glob(".benchmark-*")), [])
+
+    @unittest.skipUnless(sys.platform in ("linux", "android"), "requires Linux renameat2")
+    def test_android_publication_writes_once_and_cleans_staging_files(self):
+        with patch.object(sys, "getandroidapilevel", create=True):
+            _publish({"status": "first"}, self.output)
+            with self.assertRaises(FileExistsError):
+                _publish({"status": "second"}, self.output)
+
+        self.assertEqual(self.read_report(), {"status": "first"})
+        self.assertEqual(list(self.directory.glob(".benchmark-*")), [])
+
+    def test_android_publication_rejects_embedded_null_in_destination(self):
+        invalid = self.directory / (self.output.name + "\0suffix")
+        with patch.object(sys, "getandroidapilevel", create=True):
+            with self.assertRaisesRegex(ValueError, "embedded null byte"):
+                _publish({"status": "invalid"}, invalid)
+
+        self.assertFalse(self.output.exists())
         self.assertEqual(list(self.directory.glob(".benchmark-*")), [])
 
     def test_single_sample_reports_unavailable_jitter(self):

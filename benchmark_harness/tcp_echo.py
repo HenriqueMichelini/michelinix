@@ -1,4 +1,4 @@
-"""Bounded, single-request-at-a-time TCP echo on IPv4 loopback."""
+"""Single-request-at-a-time TCP echo primitives and the local benchmark."""
 
 import socket
 from concurrent.futures import ThreadPoolExecutor
@@ -30,32 +30,48 @@ def _receive_exact(connection, size, deadline_ns):
     return data
 
 
-def _serve(listener, frame_size, requests, persistent, timeout_ns):
+def _serve(
+    listener, frame_size, requests, persistent, timeout_ns, *,
+    startup_timeout_ns=None, expected_payload=None, peer_address=None, on_echo=None,
+):
     connection_count = 1 if persistent else requests
     frames_per_connection = requests if persistent else 1
-    listener.settimeout(timeout_ns / 1_000_000_000)
-    for _ in range(connection_count):
-        connection, _ = listener.accept()
+    for index in range(connection_count):
+        accept_timeout_ns = startup_timeout_ns if index == 0 and startup_timeout_ns else timeout_ns
+        listener.settimeout(accept_timeout_ns / 1_000_000_000)
+        connection, peer = listener.accept()
         with connection:
+            if peer_address is not None and peer[0] != peer_address:
+                raise EchoError(f"unexpected requester address: {peer[0]}")
             for _ in range(frames_per_connection):
                 deadline_ns = monotonic_ns() + timeout_ns
                 payload = _receive_exact(connection, frame_size, deadline_ns)
+                if expected_payload is not None and payload != expected_payload:
+                    raise EchoError("request bytes differ from the configured payload")
                 connection.settimeout(_time_left(deadline_ns))
                 connection.sendall(payload)
+                if on_echo is not None:
+                    on_echo()
 
 
 @contextmanager
-def _connect(address, deadline_ns):
+def _connect(address, deadline_ns, source_address=None):
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as connection:
+        if source_address is not None:
+            connection.bind((source_address, 0))
         connection.settimeout(_time_left(deadline_ns))
         connection.connect(address)
+        _time_left(deadline_ns)
         yield connection
 
 
-def _request(address, connection, payload, timeout_ns):
+def _request(address, connection, payload, timeout_ns, source_address=None):
     started_ns = monotonic_ns()
     deadline_ns = started_ns + timeout_ns
-    scope = nullcontext(connection) if connection is not None else _connect(address, deadline_ns)
+    scope = (
+        nullcontext(connection) if connection is not None
+        else _connect(address, deadline_ns, source_address)
+    )
     with scope as active_connection:
         active_connection.settimeout(_time_left(deadline_ns))
         active_connection.sendall(payload)
@@ -64,7 +80,19 @@ def _request(address, connection, payload, timeout_ns):
 
     if actual != payload:
         raise EchoError("response bytes differ from the request")
+    if elapsed_ns > timeout_ns:
+        raise TimeoutError("TCP echo deadline exceeded")
     return elapsed_ns
+
+
+def _request_session(address, payload, requests, persistent, timeout_ns, source_address=None):
+    session = (
+        _connect(address, monotonic_ns() + timeout_ns, source_address)
+        if persistent else nullcontext()
+    )
+    with session as connection:
+        for _ in range(requests):
+            yield _request(address, connection, payload, timeout_ns, source_address)
 
 
 def measure(strategy, payload, warmup_samples, samples, timeout_ms, observations):
@@ -82,12 +110,8 @@ def measure(strategy, payload, warmup_samples, samples, timeout_ms, observations
             served = server.submit(
                 _serve, listener, len(payload), requests, persistent, timeout_ns
             )
-            session = (
-                _connect(address, monotonic_ns() + timeout_ns) if persistent else nullcontext()
-            )
-            with session as connection:
-                for index in range(requests):
-                    elapsed_ns = _request(address, connection, payload, timeout_ns)
-                    if index >= warmup_samples:
-                        observations.append(elapsed_ns)
+            exchanges = _request_session(address, payload, requests, persistent, timeout_ns)
+            for index, elapsed_ns in enumerate(exchanges):
+                if index >= warmup_samples:
+                    observations.append(elapsed_ns)
             served.result()

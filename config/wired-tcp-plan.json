@@ -1,12 +1,17 @@
 {
+  "schema_version": 1,
   "experiment_id": "EXP-002",
   "evidence_kind": "real-hardware",
   "baseline": "persistent",
   "load": "idle",
+  "seed": 42,
   "payload_bytes": 64,
   "concurrency": 1,
   "warmup_samples": 100,
   "samples": 2000,
+  "timeout_ms": 1000,
+  "jitter_estimator": "mean-absolute-successive-rtt-difference",
+  "directions": [["acer", "toshiba"], ["toshiba", "acer"]],
   "strategy_order_by_repetition": [
     ["persistent", "reconnect"],
     ["reconnect", "persistent"],

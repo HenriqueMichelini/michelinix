@@ -4,6 +4,7 @@ import unittest
 
 from benchmark_harness.run import LIMITS, load_config
 from benchmark_harness.tcp_echo import STRATEGIES
+from benchmark_harness.wired_plan import JITTER_ESTIMATOR, load_plan, strategy_position
 
 
 PLAN = Path(__file__).resolve().parents[1] / "config" / "wired-tcp-plan.json"
@@ -42,3 +43,18 @@ class WiredTcpPlanTests(unittest.TestCase):
         self.assertEqual(self.plan["evidence_kind"], "real-hardware")
         with self.assertRaises(ValueError):
             load_config(PLAN)
+
+    def test_checked_plan_loads_and_registers_both_laptop_directions(self):
+        plan = load_plan(PLAN)
+        self.assertEqual(plan["directions"], [["acer", "toshiba"], ["toshiba", "acer"]])
+        self.assertEqual(plan["jitter_estimator"], JITTER_ESTIMATOR)
+        self.assertEqual(strategy_position(plan, ("acer", "toshiba"), 1, "persistent"), 1)
+        self.assertEqual(strategy_position(plan, ("acer", "toshiba"), 2, "persistent"), 2)
+        for direction, repetition, strategy in (
+            (("galaxy-m31", "acer"), 1, "persistent"),
+            (("acer", "toshiba"), True, "reconnect"),
+            (("acer", "toshiba"), 1, "unknown"),
+        ):
+            with self.subTest(direction=direction, repetition=repetition, strategy=strategy):
+                with self.assertRaises(ValueError):
+                    strategy_position(plan, direction, repetition, strategy)

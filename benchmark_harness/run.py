@@ -39,7 +39,10 @@ def _unique_fields(pairs):
 def load_config(path):
     with path.open(encoding="utf-8") as stream:
         config = json.load(stream, object_pairs_hook=_unique_fields)
+    return validate_config(config)
 
+
+def validate_config(config):
     expected_fields = EXPECTED_LABELS.keys() | LIMITS.keys()
     if not isinstance(config, dict) or config.keys() != expected_fields:
         raise ValueError(f"config must contain exactly {', '.join(sorted(expected_fields))}")
@@ -80,28 +83,38 @@ def _source():
     return {"commit": commit, "worktree_dirty": bool(status) if status is not None else None}
 
 
+def payload_for(config):
+    return hashlib.shake_256(config["seed"].to_bytes(8, "big")).digest(config["payload_bytes"])
+
+
+def nearest_rank(ordered, percentile):
+    return ordered[(percentile * len(ordered) + 99) // 100 - 1]
+
+
+def adjacent_jitter(observations):
+    if len(observations) < 2:
+        return None
+    return mean(abs(right - left) for left, right in zip(observations, observations[1:]))
+
+
 def _summary(observations):
     ordered = sorted(observations)
-    count = len(ordered)
     percentiles = {
-        f"p{percentile}": ordered[(percentile * count + 99) // 100 - 1]
+        f"p{percentile}": nearest_rank(ordered, percentile)
         for percentile in (50, 90, 95, 99)
     }
-    jitter = None
-    if count > 1:
-        jitter = mean(abs(right - left) for left, right in zip(observations, observations[1:]))
     return {
         "min": ordered[0],
         "mean": mean(ordered),
         **percentiles,
         "max": ordered[-1],
-        "jitter": jitter,
+        "jitter": adjacent_jitter(observations),
     }
 
 
 def run(config):
     started_at = datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
-    payload = hashlib.shake_256(config["seed"].to_bytes(8, "big")).digest(config["payload_bytes"])
+    payload = payload_for(config)
     source = _source()
     observations = {name: [] for name in STRATEGIES}
     errors = []

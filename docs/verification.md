@@ -43,3 +43,15 @@ A clean checkout of `ac8013cd37f29851d8c690c9cf7c3f4b22624302d0742d98c7c8d9faf31
 - Run `620626ce-e314-4794-93d9-c74a05a1dba4` at `2026-12-14T00:32:43Z`.
 - Artifact SHA-256 `676a9d61a966dbb22f27623f5405badbccbf20025aa90567aa9793a7aa958c96`.
 - The artifact reports `worktree_dirty: false`. The configuration, evidence label, payload digest, sample counts, percentiles, jitter, and passing result were checked. The original dirty-worktree artifact remains a separate run.
+
+## Galaxy M31 loopback verification
+
+On 2026-12-15, the Android 12 phone ran the CLI with Termux Python 3.13.13. The CLI saved a failed reconnect trial and returned exit 1. Repeating the command with the same destination returned exit 2 and preserved the report byte for byte. The matched 30-minute, USB-powered persistent runs verified all 1,800 echoes in each screen condition. The [field inventory](hardware/inventory.md#2026-12-15--galaxy-m31-usb-and-runtime) records the conditions and measurements. The Acer–M31 wired path remains untested.
+
+The phone used a worktree snapshot based on `74171cd` with local harness changes. Its archive, `results/m31-soak/michelinix-termux.tar.gz`, has SHA-256 `518065d4ca48ae76c45f4593731cbe629e8cd4445f9b9c77b423d95f6a1d2d03`. The raw reports remain in the local checkout under `results/m31-soak/`.
+
+| Report | SHA-256 |
+| --- | --- |
+| `cli-android.json` | `99ded802623955da4b1ca3781d9e0f5acde1541db97b6253d64e73e69bff8d30` |
+| `screen-off.json` | `83ed51d83aba717e28a312f885144c9f9c2eca7011206f848ecf293c0db31bff` |
+| `screen-on.json` | `edcadb93722f62fc856d1bb89b4f46022a8773c9f3e148e7ad40e0ba4c3141c6` |
