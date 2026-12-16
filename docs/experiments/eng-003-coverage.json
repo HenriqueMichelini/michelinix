@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "task_id": "ENG-003",
+  "as_of_utc_date": "2026-12-16",
+  "plan": "config/eng-003-baseline-plan.json",
+  "comparisons": {"eligible_cpu_nodes": [], "eligible_wired_directions": []},
+  "nodes": [
+    {
+      "id": "acer",
+      "status": "blocked",
+      "reason": "Physical inspection and compatible power are pending.",
+      "session": null,
+      "source": null,
+      "runtime": null,
+      "conditions": null,
+      "observations": {"cpu": null, "ram": null, "storage": null, "thermal": null},
+      "raw_artifacts": []
+    },
+    {
+      "id": "toshiba",
+      "status": "blocked",
+      "reason": "Physical inspection and compatible power are pending.",
+      "session": null,
+      "source": null,
+      "runtime": null,
+      "conditions": null,
+      "observations": {"cpu": null, "ram": null, "storage": null, "thermal": null},
+      "raw_artifacts": []
+    },
+    {
+      "id": "galaxy-m31",
+      "status": "blocked",
+      "reason": "Current authorization for a node-local resource trial is pending.",
+      "session": null,
+      "source": null,
+      "runtime": null,
+      "conditions": null,
+      "observations": {"cpu": null, "ram": null, "storage": null, "thermal": null},
+      "historical_inventory": "docs/hardware/inventory.md#2026-12-15--galaxy-m31-usb-and-runtime",
+      "raw_artifacts": []
+    }
+  ],
+  "pairs": [
+    {
+      "requester": "acer",
+      "responder": "toshiba",
+      "candidate_path": "N0 existing wired LAN",
+      "requester_interface": null,
+      "responder_interface": null,
+      "observed_route": null,
+      "conditions": {"idle": "blocked", "loaded": "blocked"},
+      "reason": "Both laptops need inspection and compatible power. Ethernet links, peer route and approved private TCP reachability remain unverified.",
+      "attempts": []
+    },
+    {
+      "requester": "toshiba",
+      "responder": "acer",
+      "candidate_path": "N0 existing wired LAN",
+      "requester_interface": null,
+      "responder_interface": null,
+      "observed_route": null,
+      "conditions": {"idle": "blocked", "loaded": "blocked"},
+      "reason": "Both laptops need inspection and compatible power. The reverse Ethernet route and approved private TCP reachability require independent confirmation.",
+      "attempts": []
+    },
+    {
+      "requester": "acer",
+      "responder": "galaxy-m31",
+      "candidate_path": "N0 Acer USB tether to phone",
+      "requester_interface": null,
+      "responder_interface": null,
+      "observed_route": null,
+      "conditions": {"idle": "blocked", "loaded": "blocked"},
+      "reason": "Acer needs inspection and power. USB tethering and an approved phone listener remain unverified. adb reverse opens a phone-initiated path.",
+      "attempts": []
+    },
+    {
+      "requester": "galaxy-m31",
+      "responder": "acer",
+      "candidate_path": "N0 phone USB tether to Acer or phone application tunnel to approved Acer service",
+      "requester_interface": null,
+      "responder_interface": null,
+      "observed_route": null,
+      "conditions": {"idle": "blocked", "loaded": "blocked"},
+      "reason": "Acer needs inspection and power. USB tether routing and approved TCP reachability are pending. The candidate adb reverse path requires Acer ADB access and only covers the authorized Acer-side service.",
+      "attempts": []
+    },
+    {
+      "requester": "toshiba",
+      "responder": "galaxy-m31",
+      "candidate_path": "N0 Toshiba LAN through Acer to a proven phone USB interface",
+      "requester_interface": null,
+      "responder_interface": null,
+      "observed_route": null,
+      "conditions": {"idle": "blocked", "loaded": "blocked"},
+      "reason": "Both laptops need inspection and power. The candidate needs independently authorized and verified Acer forwarding, any NAT or firewall behavior, and approved reachability to the phone. adb reverse provides only a phone-initiated application path.",
+      "attempts": []
+    },
+    {
+      "requester": "galaxy-m31",
+      "responder": "toshiba",
+      "candidate_path": "N0 phone USB through Acer to the Toshiba LAN",
+      "requester_interface": null,
+      "responder_interface": null,
+      "observed_route": null,
+      "conditions": {"idle": "blocked", "loaded": "blocked"},
+      "reason": "Both laptops need inspection and power. Obtain authorization and confirm forwarding, any NAT, and the wired return path through Acer. Reaching an Acer service through adb reverse would leave the Toshiba hop unverified.",
+      "attempts": []
+    }
+  ]
+}
