@@ -15,6 +15,14 @@ Before choosing work from the backlog or recommending what to do next, read the 
 
 The board owns progress status. The task record holds the scope, acceptance criteria, and closure evidence. Each [milestone](milestones.md) owns its exit criteria. Link pull requests and redacted experiment evidence from the relevant task records. The [foundation decision](decisions/0001-local-harness.md) records where evidence lives.
 
+### Check Project registration
+
+When drafting new `ENG-NNN` contracts, establish whether the work includes Project registration. Before handing off a new task, publishing its contract, or reporting a task complete, look up each affected ID on the live Project. Check that each ID has one active card with the current status. For completed work, check that the card links to the contract and verified evidence.
+
+Add or update cards within the authorized Project scope, then read them back. Reuse a matching card or an existing issue that covers the work. A Project draft can hold a new contract when authorization covers Project registration. Repository issue operations have their own [authorization and duplicate checks](#repository-issues).
+
+Include the verified card link in the handoff for each new or completed task. If registration or verification is pending, identify the task ID and the specific reason. Local drafts and authorized Git pushes can proceed while Project access or authorization is pending.
+
 ### Updating cards
 
 Task selection and recommendations are read-only. Update existing cards when the user asks for a board update or has already authorized board updates for the work in scope. Keep edits to the authorized cards and fields. Use verified results and specific blockers, link shareable evidence, and read the affected cards back to confirm the update.

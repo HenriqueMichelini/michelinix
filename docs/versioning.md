@@ -6,6 +6,8 @@ Use `type(scope): description` with a short, verb-led description of the change.
 
 Before pushing to the branch you track, run `sh scripts/verify.sh`. It checks the subjects of non-merge commits in `@{upstream}..HEAD` using the upstream ref in your checkout. Fetch if that ref may be out of date. If the range has no non-merge commits or the upstream is unavailable, the verifier reports that no subjects were checked.
 
+Before pushing a new `ENG-NNN` task contract, follow the [Project registration check](github-workflow.md#check-project-registration).
+
 For a first push without an upstream, a different push target, or a review of already published commits, pass the intended range. For example, use `sh scripts/verify.sh --commit-range origin/main..HEAD` before opening a pull request into `main`. Commit subject checks require full Git history. GitHub Actions uses the push or pull request event to choose its range.
 
 ## Release tags
