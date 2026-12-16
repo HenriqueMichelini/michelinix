@@ -10,5 +10,7 @@ Check the live board using the [GitHub workflow](../docs/github-workflow.md#task
 | 4 | [ENG-003 — Characterize the reachable node pairs and local resources](ENG-003.md) |
 | 5 | [ENG-004 — Verify a partitioned compute workload](ENG-004.md) |
 | 6 | [ENG-005 — Audit and prune agent instructions](ENG-005.md) |
+| 7 | [ENG-006 — Prepare a repeatable single-node CPU benchmark](ENG-006.md) |
+| 8 | [ENG-007 — Verify partitioned reduction locally](ENG-007.md) |
 
 Use the [task template](TEMPLATE.md) and the next unused `ENG-NNN` identifier. For blocked work, name the specific missing prerequisite in Closure. For interrupted work, record the stopping point and the next runnable step. Close a task after checking its acceptance criteria and linking the evidence that supports closure.

@@ -55,3 +55,19 @@ The phone used a worktree snapshot based on `74171cd` with local harness changes
 | `cli-android.json` | `99ded802623955da4b1ca3781d9e0f5acde1541db97b6253d64e73e69bff8d30` |
 | `screen-off.json` | `83ed51d83aba717e28a312f885144c9f9c2eca7011206f848ecf293c0db31bff` |
 | `screen-on.json` | `edcadb93722f62fc856d1bb89b4f46022a8773c9f3e148e7ad40e0ba4c3141c6` |
+
+## EXP-003 local verification
+
+On 2026-12-16, the CPU benchmark and partition commands ran on Linux x86-64 with Python 3.14.10. An independent Sieve of Eratosthenes verified both plans' expected results. The checkout was based on `f9d715bba77f47aef30ed7c5640e3a6495fb769a4840f34f8880db4b117f6a9b`, and the reports record `worktree_dirty: true`. All runs used `local-validation` evidence. [EXP-003 specification](experiments/EXP-003.md)
+
+| Check | Observed outcome |
+| --- | --- |
+| `cpu-run` with the smoke plan, twice | Both runs verified 25 primes summing to 1,060 and recorded three measured durations after one warmup. |
+| `cpu-run` with the CPU trial plan | Verified 17,984 primes summing to 1,709,600,813 and recorded five measured durations after two warmups. |
+| `cpu-run` with an incorrect expected sum | Returned exit 1 and recorded the reference mismatch with the observed result. |
+| `cpu-partition` with one partition, three uneven partitions, and reversed three-partition records | All three runs matched the sequential smoke result. |
+| `cpu-partition` with missing, duplicate, unexpected, overlapping, and corrupted records | Each returned exit 1 and saved the specific failure. A changed result with a recomputed digest also failed the aggregate reference check. |
+
+The 13 reports are in `results/exp003-local-20261216/`. `summary.json` records exact commands, run IDs and outcomes. `source-overlay.tar.gz` contains the tested code, plans and tests to overlay on the base commit. The SHA-256 of `SHA256SUMS`, which covers the overlay, reports and replay inputs, is `51d4114db86ceb9c3408e15d1d58a4dbfd3ee5781292df65f772d99c605ab4ff`.
+
+Node CPU measurements and wired performance comparisons remain pending under [ENG-003](../tasks/ENG-003.md) and [ENG-004](../tasks/ENG-004.md).

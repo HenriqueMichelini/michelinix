@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "experiment_id": "EXP-003",
+  "limit": 100,
+  "warmups": 1,
+  "repetitions": 3,
+  "expected": {
+    "prime_count": 25,
+    "prime_sum": 1060
+  }
+}

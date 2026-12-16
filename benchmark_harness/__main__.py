@@ -1,4 +1,4 @@
-"""Command-line entry point for TCP echo benchmarks and comparison."""
+"""Command-line entry point for benchmarks and result comparison."""
 
 import argparse
 import errno
@@ -8,8 +8,12 @@ import sys
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+from .cpu_baseline import (
+    NODES, check_cpu_result, finish_cpu_report, load_cpu_plan, new_cpu_report, run_cpu,
+)
+from .cpu_partition import aggregate_partitions, evaluate_partition, partition_plan
 from .loopback_report import compare as compare_loopback, format_text as format_loopback_text
-from .run import load_config, run
+from .run import _unique_fields, load_config, run
 from .tcp_echo import STRATEGIES
 from .wired_plan import EVIDENCE_KINDS, load_context, load_plan
 from .wired_report import compare
@@ -101,6 +105,26 @@ def _blocked_directions(entries):
     return blocked
 
 
+def _cpu_partition_trial(args, plan):
+    partitions = partition_plan(plan["limit"], args.partitions)
+    report = new_cpu_report(plan, "partitioned")
+    if args.results is None:
+        records = [evaluate_partition(partition) for partition in partitions]
+    else:
+        with args.results.open(encoding="utf-8") as stream:
+            records = json.load(stream, object_pairs_hook=_unique_fields)
+
+    report.update(partition_plan=partitions, partition_results=records)
+    try:
+        result = aggregate_partitions(partitions, records)
+    except ValueError as error:
+        report["errors"].append({"phase": "aggregation", "type": "InvalidPartitions", "message": str(error)})
+        return finish_cpu_report(report, None)
+
+    check_cpu_result(report, result, "aggregation")
+    return finish_cpu_report(report, result)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m benchmark_harness")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -122,6 +146,17 @@ def main(argv=None):
     comparison.add_argument("--blocked", action="append", nargs=3, default=[],
                             metavar=("REQUESTER", "RESPONDER", "REASON"))
     comparison.add_argument("runs", type=Path, nargs="*", help="EXP-002 requester manifests")
+    cpu = commands.add_parser("cpu-run", help="measure the EXP-003 sequential CPU workload")
+    cpu.add_argument("--plan", type=Path, required=True)
+    cpu.add_argument("--node", choices=NODES, help="logical lab node ID when running on that node")
+    cpu.add_argument("--output", type=Path, required=True)
+    partitions = commands.add_parser(
+        "cpu-partition", help="verify the EXP-003 reduction across local partitions",
+    )
+    partitions.add_argument("--plan", type=Path, required=True)
+    partitions.add_argument("--partitions", type=int, required=True)
+    partitions.add_argument("--results", type=Path, help="JSON array of saved partition results to verify")
+    partitions.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
 
     try:
@@ -133,12 +168,21 @@ def main(argv=None):
                 print(format_loopback_text(report))
             return 0
 
-        config = load_config(args.config) if args.command == "run" else load_plan(args.plan)
+        if args.command == "run":
+            config = load_config(args.config)
+        elif args.command in ("cpu-run", "cpu-partition"):
+            config = load_cpu_plan(args.plan)
+        else:
+            config = load_plan(args.plan)
         if os.path.lexists(args.output):
             raise FileExistsError(f"output already exists: {args.output}")
         args.output.parent.mkdir(parents=True, exist_ok=True)
         if args.command == "run":
             report = run(config)
+        elif args.command == "cpu-run":
+            report = run_cpu(config, node=args.node)
+        elif args.command == "cpu-partition":
+            report = _cpu_partition_trial(args, config)
         elif args.command == "wired-compare":
             report = compare(config, args.runs, evidence_kind=args.evidence_kind,
                              blocked=_blocked_directions(args.blocked))
