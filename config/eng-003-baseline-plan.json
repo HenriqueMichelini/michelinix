@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "task_id": "ENG-003",
+  "cpu_plan": "config/cpu-prime-plan.json",
+  "local_resources": {
+    "seed": 42,
+    "block_bytes": 1048576,
+    "profiles": {
+      "smoke": {"memory_mib": 1, "storage_mib": 4, "warmups": 1, "repetitions": 2},
+      "field": {"memory_mib": 16, "storage_mib": 32, "warmups": 1, "repetitions": 5}
+    }
+  },
+  "wired": {
+    "base_plan": "config/wired-tcp-plan.json",
+    "directions": [
+      ["acer", "toshiba"],
+      ["toshiba", "acer"],
+      ["acer", "galaxy-m31"],
+      ["galaxy-m31", "acer"],
+      ["toshiba", "galaxy-m31"],
+      ["galaxy-m31", "toshiba"]
+    ],
+    "conditions": ["idle", "loaded"],
+    "bulk_echo_payload_bytes": 65536,
+    "max_background_streams": 1,
+    "max_background_data_gap_ms": 1000,
+    "max_seconds_per_exchange_run": 30
+  }
+}

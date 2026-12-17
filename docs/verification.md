@@ -71,3 +71,20 @@ On 2026-12-16, the CPU benchmark and partition commands ran on Linux x86-64 with
 The 13 reports are in `results/exp003-local-20261216/`. `summary.json` records exact commands, run IDs and outcomes. `source-overlay.tar.gz` contains the tested code, plans and tests to overlay on the base commit. The SHA-256 of `SHA256SUMS`, which covers the overlay, reports and replay inputs, is `51d4114db86ceb9c3408e15d1d58a4dbfd3ee5781292df65f772d99c605ab4ff`.
 
 Node CPU measurements and wired performance comparisons remain pending under [ENG-003](../tasks/ENG-003.md) and [ENG-004](../tasks/ENG-004.md).
+
+## ENG-003 and ENG-004 local preparation
+
+On 2026-12-16, the live Project returned seven items with no further page. ENG-001 and ENG-002 were `BLOCKED`, ENG-003 and ENG-004 were `TODO`, and ENG-006 and ENG-007 were `DONE`. The work started on `22d7ac6eb178b40ef5223bc73713d28a3e1bb9950fb218c46d0da070f15c9ad5`, verified against GitHub `main`. `gh project item-list` returned `unknown owner type` in the default environment. The read-only user-project GraphQL fallback succeeded with GitHub network access. [ENG-003 card](https://github.com/users/HenriqueMichelini/projects/2/views/1?pane=issue&itemId=340426410) · [ENG-004 card](https://github.com/users/HenriqueMichelini/projects/2/views/1?pane=issue&itemId=340426427)
+
+- ENG-003 records its node workloads, all six ordered wired directions, and the procedure for idle and loaded measurements. Its current coverage records zero eligible cross-node measurements. [Resource and wired procedure](experiments/eng-003-baselines.md) · [Coverage and local evidence](experiments/eng-003-coverage.md)
+- ENG-004 uses the ENG-003 CPU workload to select eligible nodes and measures its own matched end-to-end control. Its rehearsal and physical handoff use the same EXP-003 bounds and reference. An independent Sieve of Eratosthenes reproduced the registered result. The reducer also matched that result with one, two and three partitions supplied in reverse order. [Compute plan and rehearsal](experiments/eng-004-compute.md)
+
+The focused suites passed all 23 tests on Windows x86-64 with Python 3.15.2. These cover EXP-003 reference and partition failures and the EXP-002 wired plan and report contracts. In the commands below, `python3` refers to the installed interpreter. The Windows run used `PYTHONUTF8=1` and local permissions for atomic report publication.
+
+```sh
+python3 -B -m unittest discover -s tests -p 'test_cpu*.py' -v
+python3 -B -m unittest discover -s tests -p 'test_wired_tcp_plan.py' -v
+python3 -B -m unittest discover -s tests -p 'test_wired_report.py' -v
+```
+
+The integrated `sh scripts/verify.sh` run passed shell syntax and repository lint using Git for Windows Bash with `python3` mapped to the native interpreter. The suite ran 78 tests, including four passing new comparison-runner tests. All 22 failing assertions and the one error matched the pristine `22d7ac6` run by test and subtest. The assertions involve Windows path formatting. The error comes from a live wired CLI test passing a subprocess pipe to Windows `select()`. The Android `renameat2` test skipped on both runs. The local verifier logs are retained under `results/eng-003-004-integration/`. An additional artifact audit confirmed two ENG-003 report digests and checked phase totals, complete coverage and the common reference digest across 21 ENG-004 attempts and their 42 worker records.
